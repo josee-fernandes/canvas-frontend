@@ -83,21 +83,97 @@ function createManhattanPath(fromPoint: { x: number; y: number }, toPoint: { x: 
   let arrowAngle = 0
 
   if (isHorizontalFirst) {
-    // Primeiro horizontal, depois vertical - LINHA SIMPLES
+    // Primeiro horizontal, depois vertical
     const midX = fromPoint.x + (dx > 0 ? 20 : -20) // Pequeno offset
-    pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                L ${midX} ${fromPoint.y} 
-                L ${midX} ${toPoint.y} 
-                L ${toPoint.x} ${toPoint.y}`
+    const radius = 8 // Raio da curva
+
+    // Determinar direção da curva baseada na posição relativa
+    if (dx > 0) {
+      // Indo para direita
+      if (dy > 0) {
+        // Card de destino está abaixo e à direita
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${midX - radius} ${fromPoint.y} 
+                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y + radius} 
+                    L ${midX} ${toPoint.y - radius} 
+                    Q ${midX} ${toPoint.y} ${midX + radius} ${toPoint.y} 
+                    L ${toPoint.x} ${toPoint.y}`
+      } else {
+        // Card de destino está acima e à direita
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${midX - radius} ${fromPoint.y} 
+                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y - radius} 
+                    L ${midX} ${toPoint.y + radius} 
+                    Q ${midX} ${toPoint.y} ${midX + radius} ${toPoint.y} 
+                    L ${toPoint.x} ${toPoint.y}`
+      }
+    } else {
+      // Indo para esquerda
+      if (dy > 0) {
+        // Card de destino está abaixo e à esquerda
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${midX + radius} ${fromPoint.y} 
+                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y + radius} 
+                    L ${midX} ${toPoint.y - radius} 
+                    Q ${midX} ${toPoint.y} ${midX - radius} ${toPoint.y} 
+                    L ${toPoint.x} ${toPoint.y}`
+      } else {
+        // Card de destino está acima e à esquerda
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${midX + radius} ${fromPoint.y} 
+                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y - radius} 
+                    L ${midX} ${toPoint.y + radius} 
+                    Q ${midX} ${toPoint.y} ${midX - radius} ${toPoint.y} 
+                    L ${toPoint.x} ${toPoint.y}`
+      }
+    }
     // Seta aponta na direção da última linha (horizontal)
     arrowAngle = dx > 0 ? 0 : Math.PI
   } else {
-    // Primeiro vertical, depois horizontal - LINHA SIMPLES
+    // Primeiro vertical, depois horizontal
     const midY = fromPoint.y + (dy > 0 ? 20 : -20) // Pequeno offset
-    pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                L ${fromPoint.x} ${midY} 
-                L ${toPoint.x} ${midY} 
-                L ${toPoint.x} ${toPoint.y}`
+    const radius = 8 // Raio da curva
+
+    // Determinar direção da curva baseada na posição relativa
+    if (dy > 0) {
+      // Indo para baixo
+      if (dx > 0) {
+        // Card de destino está abaixo e à direita
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${fromPoint.x} ${midY - radius} 
+                    Q ${fromPoint.x} ${midY} ${fromPoint.x + radius} ${midY} 
+                    L ${toPoint.x - radius} ${midY} 
+                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY + radius} 
+                    L ${toPoint.x} ${toPoint.y}`
+      } else {
+        // Card de destino está abaixo e à esquerda
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${fromPoint.x} ${midY - radius} 
+                    Q ${fromPoint.x} ${midY} ${fromPoint.x - radius} ${midY} 
+                    L ${toPoint.x + radius} ${midY} 
+                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY + radius} 
+                    L ${toPoint.x} ${toPoint.y}`
+      }
+    } else {
+      // Indo para cima
+      if (dx > 0) {
+        // Card de destino está acima e à direita
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${fromPoint.x} ${midY + radius} 
+                    Q ${fromPoint.x} ${midY} ${fromPoint.x + radius} ${midY} 
+                    L ${toPoint.x - radius} ${midY} 
+                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY - radius} 
+                    L ${toPoint.x} ${toPoint.y}`
+      } else {
+        // Card de destino está acima e à esquerda
+        pathData = `M ${fromPoint.x} ${fromPoint.y} 
+                    L ${fromPoint.x} ${midY + radius} 
+                    Q ${fromPoint.x} ${midY} ${fromPoint.x - radius} ${midY} 
+                    L ${toPoint.x + radius} ${midY} 
+                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY - radius} 
+                    L ${toPoint.x} ${toPoint.y}`
+      }
+    }
     // Seta aponta na direção da última linha (vertical)
     arrowAngle = dy > 0 ? Math.PI / 2 : -Math.PI / 2
   }
