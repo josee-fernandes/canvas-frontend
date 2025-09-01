@@ -7,7 +7,7 @@ interface ConnectionProps {
   onDelete: (id: string) => void
 }
 
-// Função para calcular pontos de conexão em linhas retas
+// Função para calcular pontos de conexão nas bordas dos cards
 function getConnectionPoints(fromCard: Card, toCard: Card) {
   const fromCenter = {
     x: fromCard.x + fromCard.width / 2,
@@ -23,11 +23,10 @@ function getConnectionPoints(fromCard: Card, toCard: Card) {
   const dx = toCenter.x - fromCenter.x
   const dy = toCenter.y - fromCenter.y
 
-  // Calcular pontos de saída baseados na direção
+  // Calcular pontos de saída nas bordas dos cards
   let fromPoint = { x: 0, y: 0 }
   let toPoint = { x: 0, y: 0 }
 
-  // Determinar lado de saída do card de origem
   if (Math.abs(dx) > Math.abs(dy)) {
     // Conexão horizontal
     if (dx > 0) {
@@ -55,126 +54,63 @@ function getConnectionPoints(fromCard: Card, toCard: Card) {
   return { fromPoint, toPoint, fromCenter, toCenter }
 }
 
-// Função para criar path manhattan com curvas arredondadas
+// Função para criar path manhattan e curvas arredondadas
 function createManhattanPath(fromPoint: { x: number; y: number }, toPoint: { x: number; y: number }) {
   const dx = toPoint.x - fromPoint.x
   const dy = toPoint.y - fromPoint.y
+  const radius = 12 // Raio da curva aumentado
 
-  // Se os pontos estão muito próximos ou alinhados, linha reta
-  if (Math.abs(dx) < 20 && Math.abs(dy) < 20) {
+  // Se os pontos estão muito próximos, linha reta
+  if (Math.abs(dx) < 30 && Math.abs(dy) < 30) {
     return {
       path: `M ${fromPoint.x} ${fromPoint.y} L ${toPoint.x} ${toPoint.y}`,
       arrowAngle: Math.atan2(dy, dx)
     }
   }
 
-  // Se estão alinhados horizontalmente ou verticalmente, linha reta
-  if (Math.abs(dx) < 5 || Math.abs(dy) < 5) {
+  // Se estão alinhados horizontalmente (dy muito pequeno), linha reta horizontal
+  if (Math.abs(dy) < 15) {
     return {
       path: `M ${fromPoint.x} ${fromPoint.y} L ${toPoint.x} ${toPoint.y}`,
-      arrowAngle: Math.atan2(dy, dx)
+      arrowAngle: dx > 0 ? 0 : Math.PI
     }
   }
 
-  // Determinar se vai primeiro horizontal ou vertical
-  const isHorizontalFirst = Math.abs(dx) > Math.abs(dy)
+  // Se estão alinhados verticalmente (dx muito pequeno), linha reta vertical
+  if (Math.abs(dx) < 15) {
+    return {
+      path: `M ${fromPoint.x} ${fromPoint.y} L ${toPoint.x} ${toPoint.y}`,
+      arrowAngle: dy > 0 ? Math.PI / 2 : -Math.PI / 2
+    }
+  }
 
   let pathData = ''
   let arrowAngle = 0
 
-  if (isHorizontalFirst) {
-    // Primeiro horizontal, depois vertical
-    const midX = fromPoint.x + (dx > 0 ? 20 : -20) // Pequeno offset
-    const radius = 8 // Raio da curva
+  // Determinar direção dominante e criar path manhattan
+  if (Math.abs(dx) > Math.abs(dy)) {
+    // Conexão horizontal - H-V-H
+    const midX = fromPoint.x + (dx > 0 ? 30 : -30) // Offset aumentado
 
-    // Determinar direção da curva baseada na posição relativa
-    if (dx > 0) {
-      // Indo para direita
-      if (dy > 0) {
-        // Card de destino está abaixo e à direita
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${midX - radius} ${fromPoint.y} 
-                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y + radius} 
-                    L ${midX} ${toPoint.y - radius} 
-                    Q ${midX} ${toPoint.y} ${midX + radius} ${toPoint.y} 
-                    L ${toPoint.x} ${toPoint.y}`
-      } else {
-        // Card de destino está acima e à direita
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${midX - radius} ${fromPoint.y} 
-                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y - radius} 
-                    L ${midX} ${toPoint.y + radius} 
-                    Q ${midX} ${toPoint.y} ${midX + radius} ${toPoint.y} 
-                    L ${toPoint.x} ${toPoint.y}`
-      }
-    } else {
-      // Indo para esquerda
-      if (dy > 0) {
-        // Card de destino está abaixo e à esquerda
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${midX + radius} ${fromPoint.y} 
-                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y + radius} 
-                    L ${midX} ${toPoint.y - radius} 
-                    Q ${midX} ${toPoint.y} ${midX - radius} ${toPoint.y} 
-                    L ${toPoint.x} ${toPoint.y}`
-      } else {
-        // Card de destino está acima e à esquerda
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${midX + radius} ${fromPoint.y} 
-                    Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y - radius} 
-                    L ${midX} ${toPoint.y + radius} 
-                    Q ${midX} ${toPoint.y} ${midX - radius} ${toPoint.y} 
-                    L ${toPoint.x} ${toPoint.y}`
-      }
-    }
-    // Seta aponta na direção da última linha (horizontal)
+    pathData = `M ${fromPoint.x} ${fromPoint.y}
+                L ${midX - radius} ${fromPoint.y}
+                Q ${midX} ${fromPoint.y} ${midX} ${fromPoint.y + (dy > 0 ? radius : -radius)}
+                L ${midX} ${toPoint.y - (dy > 0 ? radius : -radius)}
+                Q ${midX} ${toPoint.y} ${midX + (dx > 0 ? radius : -radius)} ${toPoint.y}
+                L ${toPoint.x} ${toPoint.y}`
+
     arrowAngle = dx > 0 ? 0 : Math.PI
   } else {
-    // Primeiro vertical, depois horizontal
-    const midY = fromPoint.y + (dy > 0 ? 20 : -20) // Pequeno offset
-    const radius = 8 // Raio da curva
+    // Conexão vertical - V-H-V
+    const midY = fromPoint.y + (dy > 0 ? 30 : -30) // Offset aumentado
 
-    // Determinar direção da curva baseada na posição relativa
-    if (dy > 0) {
-      // Indo para baixo
-      if (dx > 0) {
-        // Card de destino está abaixo e à direita
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${fromPoint.x} ${midY - radius} 
-                    Q ${fromPoint.x} ${midY} ${fromPoint.x + radius} ${midY} 
-                    L ${toPoint.x - radius} ${midY} 
-                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY + radius} 
-                    L ${toPoint.x} ${toPoint.y}`
-      } else {
-        // Card de destino está abaixo e à esquerda
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${fromPoint.x} ${midY - radius} 
-                    Q ${fromPoint.x} ${midY} ${fromPoint.x - radius} ${midY} 
-                    L ${toPoint.x + radius} ${midY} 
-                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY + radius} 
-                    L ${toPoint.x} ${toPoint.y}`
-      }
-    } else {
-      // Indo para cima
-      if (dx > 0) {
-        // Card de destino está acima e à direita
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${fromPoint.x} ${midY + radius} 
-                    Q ${fromPoint.x} ${midY} ${fromPoint.x + radius} ${midY} 
-                    L ${toPoint.x - radius} ${midY} 
-                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY - radius} 
-                    L ${toPoint.x} ${toPoint.y}`
-      } else {
-        // Card de destino está acima e à esquerda
-        pathData = `M ${fromPoint.x} ${fromPoint.y} 
-                    L ${fromPoint.x} ${midY + radius} 
-                    Q ${fromPoint.x} ${midY} ${fromPoint.x - radius} ${midY} 
-                    L ${toPoint.x + radius} ${midY} 
-                    Q ${toPoint.x} ${midY} ${toPoint.x} ${midY - radius} 
-                    L ${toPoint.x} ${toPoint.y}`
-      }
-    }
-    // Seta aponta na direção da última linha (vertical)
+    pathData = `M ${fromPoint.x} ${fromPoint.y}
+                L ${fromPoint.x} ${midY - (dy > 0 ? radius : -radius)}
+                Q ${fromPoint.x} ${midY} ${fromPoint.x + (dx > 0 ? radius : -radius)} ${midY}
+                L ${toPoint.x - (dx > 0 ? radius : -radius)} ${midY}
+                Q ${toPoint.x} ${midY} ${toPoint.x} ${midY + (dy > 0 ? radius : -radius)}
+                L ${toPoint.x} ${toPoint.y}`
+
     arrowAngle = dy > 0 ? Math.PI / 2 : -Math.PI / 2
   }
 
@@ -184,8 +120,13 @@ function createManhattanPath(fromPoint: { x: number; y: number }, toPoint: { x: 
 export default function Connection({ connection, fromCard, toCard, onDelete }: ConnectionProps) {
   const { fromPoint, toPoint } = getConnectionPoints(fromCard, toCard)
 
-  // Criar path com linhas manhattan
+  // Criar path com linhas manhattan e curvas arredondadas
   const { path: pathData, arrowAngle } = createManhattanPath(fromPoint, toPoint)
+
+  // Debug: verificar se as curvas estão sendo geradas
+  console.log('Connection path:', pathData)
+  console.log('From point:', fromPoint)
+  console.log('To point:', toPoint)
 
   const lineStyle = {
     stroke: connection.color,
