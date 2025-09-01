@@ -22,12 +22,24 @@ export function useCanvas() {
   const isPanning = useRef(false)
   const lastPanPoint = useRef({ x: 0, y: 0 })
 
+  // Configuração do grid
+  const GRID_SIZE = 20 // Tamanho do grid em pixels
+
+  // Função para snap to grid
+  const snapToGrid = useCallback((x: number, y: number) => {
+    return {
+      x: Math.round(x / GRID_SIZE) * GRID_SIZE,
+      y: Math.round(y / GRID_SIZE) * GRID_SIZE
+    }
+  }, [])
+
   // Criar novo card
   const createCard = useCallback((x: number, y: number) => {
+    const snapped = snapToGrid(x - 100, y - 75) // Centralizar o card na posição do clique
     const newCard: Card = {
       id: uuidv4(),
-      x: x - 100, // Centralizar o card na posição do clique
-      y: y - 75,
+      x: snapped.x,
+      y: snapped.y,
       width: 200,
       height: 150,
       text: 'Novo Card',
@@ -44,7 +56,7 @@ export function useCanvas() {
     }))
 
     return newCard
-  }, [])
+  }, [snapToGrid])
 
   // Atualizar card
   const updateCard = useCallback((updatedCard: Card) => {
@@ -55,6 +67,19 @@ export function useCanvas() {
       )
     }))
   }, [])
+
+  // Atualizar card com snap to grid
+  const updateCardWithSnap = useCallback((updatedCard: Card) => {
+    const snapped = snapToGrid(updatedCard.x, updatedCard.y)
+    const cardWithSnap = { ...updatedCard, x: snapped.x, y: snapped.y }
+
+    setState(prev => ({
+      ...prev,
+      cards: prev.cards.map(card =>
+        card.id === updatedCard.id ? cardWithSnap : card
+      )
+    }))
+  }, [snapToGrid])
 
   // Deletar card
   const deleteCard = useCallback((cardId: string) => {
@@ -220,6 +245,7 @@ export function useCanvas() {
     connectionStartId,
     createCard,
     updateCard,
+    updateCardWithSnap,
     deleteCard,
     startConnection,
     finishConnection,

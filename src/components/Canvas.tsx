@@ -15,6 +15,7 @@ export default function Canvas({ yc }: Props) {
     connectionStartId,
     createCard,
     updateCard,
+    updateCardWithSnap,
     deleteCard,
     startConnection,
     finishConnection,
@@ -76,7 +77,7 @@ export default function Canvas({ yc }: Props) {
     <div className="relative h-[calc(100dvh-48px)] w-full overflow-hidden border bg-black">
       {/* Background com grid */}
       <div
-        className="absolute inset-0 z-0 bg-[radial-gradient(#d1d1d1_1px,transparent_1px)] [background-size:16px_16px] bg-white size-[1000vw] rounded-lg"
+        className="absolute inset-0 z-0 bg-[radial-gradient(#d1d1d1_1px,transparent_1px)] [background-size:20px_20px] bg-white size-[1000vw] rounded-lg"
         style={{
           transform: `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`,
           transformOrigin: '0 0'
@@ -105,6 +106,7 @@ export default function Canvas({ yc }: Props) {
             key={card.id}
             card={card}
             onUpdate={updateCard}
+            onUpdateWithSnap={updateCardWithSnap}
             onDelete={deleteCard}
             onConnect={isConnecting ? finishConnection : startConnection}
             isConnecting={isConnecting}

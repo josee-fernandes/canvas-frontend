@@ -5,6 +5,7 @@ import { Settings, X } from 'lucide-react'
 interface CardProps {
   card: CardType
   onUpdate: (updatedCard: CardType) => void
+  onUpdateWithSnap: (updatedCard: CardType) => void
   onDelete: (id: string) => void
   onConnect: (cardId: string, isStart: boolean) => void
   isConnecting: boolean
@@ -20,6 +21,7 @@ const defaultColors = [
 export default function Card({
   card,
   onUpdate,
+  onUpdateWithSnap,
   onDelete,
   onConnect,
   isConnecting,
@@ -50,7 +52,7 @@ export default function Card({
     if (isDragging) {
       const newX = e.clientX - dragOffset.x
       const newY = e.clientY - dragOffset.y
-      onUpdate({ ...card, x: newX, y: newY })
+      onUpdateWithSnap({ ...card, x: newX, y: newY })
     }
   }
 
