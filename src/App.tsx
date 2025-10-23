@@ -9,7 +9,7 @@ export const App = () => {
           Sistema de cards, conexões e canvas configurável
         </div>
       </div>
-      <Canvas yc={null as any} />
+      <Canvas />
     </div>
   )
 }

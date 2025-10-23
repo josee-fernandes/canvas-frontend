@@ -5,11 +5,11 @@ export interface Card {
   width: number
   height: number
   text: string
-  color: string
   backgroundColor: string
   borderColor: string
   fontSize: number
   borderRadius: number
+  isSelected?: boolean
 }
 
 export interface Connection {
@@ -28,14 +28,19 @@ export interface CanvasState {
   panX: number
   panY: number
   name: string
+  selectedCardIds: string[]
+  selectionBox: {
+    startX: number
+    startY: number
+    endX: number
+    endY: number
+    isActive: boolean
+  } | null
+  isSelecting: boolean
 }
 
 export interface CanvasData {
-  version: '1.0'
-  name: string
   cards: Card[]
   connections: Connection[]
-  zoom: number
-  panX: number
-  panY: number
+  name: string
 } 

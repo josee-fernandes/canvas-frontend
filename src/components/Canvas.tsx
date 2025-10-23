@@ -4,10 +4,11 @@ import Card from './Card'
 import Connection from './Connection'
 import ControlPanel from './ControlPanel'
 import { useCanvas } from '@/hooks/useCanvas'
-type Props = { yc?: any }
 
-export default function Canvas({ yc }: Props) {
+export default function Canvas() {
   const canvasRef = useRef<HTMLDivElement>(null)
+  const isSelecting = useRef(false)
+  const selectionStart = useRef({ x: 0, y: 0 })
   const {
     state,
     setState,
@@ -24,13 +25,19 @@ export default function Canvas({ yc }: Props) {
     zoomIn,
     zoomOut,
     resetView,
-    startPan,
+    // startPan,
     movePan,
     stopPan,
     handleWheel,
     updateCanvasName,
     getCanvasData,
-    isPanning
+    loadCanvasData,
+    startSelection,
+    updateSelection,
+    finishSelection,
+    clearSelection,
+    selectCard,
+    moveSelectedCards
   } = useCanvas()
 
   const isEmpty = useMemo(() => {
@@ -47,31 +54,129 @@ export default function Canvas({ yc }: Props) {
     createCard(x, y)
   }
 
-  // Cancelar conexão ao clicar fora
-  const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Só cancela ao clicar na área vazia do canvas
+  // Handlers para seleção múltipla
+  const handleCanvasPointerDown = (e: React.PointerEvent) => {
+    // Só iniciar seleção se clicar na área vazia do canvas
     if (e.target !== e.currentTarget) return
-    if (isConnecting) {
+
+    console.log('Canvas pointer down - target:', e.target, 'currentTarget:', e.currentTarget)
+
+    // Se não estiver conectando, iniciar seleção
+    if (!isConnecting) {
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (rect) {
+        const x = (e.clientX - rect.left - state.panX) / state.zoom
+        const y = (e.clientY - rect.top - state.panY) / state.zoom
+
+        console.log('Starting selection at:', { x, y, clientX: e.clientX, clientY: e.clientY, rect })
+
+        isSelecting.current = true
+        selectionStart.current = { x, y }
+        startSelection(x, y)
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }
+    } else {
+      // Se estiver conectando, cancelar conexão
       cancelConnection()
     }
   }
 
+  const handleCanvasPointerMove = (e: React.PointerEvent) => {
+    if (isSelecting.current) {
+      const rect = canvasRef.current?.getBoundingClientRect()
+      if (rect) {
+        const x = (e.clientX - rect.left - state.panX) / state.zoom
+        const y = (e.clientY - rect.top - state.panY) / state.zoom
+        updateSelection(x, y)
+      }
+    } else {
+      // Pan normal
+      movePan(e)
+    }
+  }
+
+  // const handleCanvasPointerUp = (e: React.PointerEvent) => {
+  const handleCanvasPointerUp = () => {
+    if (isSelecting.current) {
+      finishSelection()
+      isSelecting.current = false
+    } else {
+      stopPan()
+    }
+  }
+
+  const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    // Só limpar seleção ao clicar na área vazia do canvas
+    if (e.target === e.currentTarget) {
+      clearSelection()
+    }
+  }
+
   const createCanvas = () => {
-    setState({
+    setState(prev => ({
+      ...prev,
       cards: [],
       connections: [],
       zoom: 1,
       panX: 0,
       panY: 0,
-      name: 'Novo Canvas'
-    })
+      name: 'Novo Canvas',
+      selectedCardIds: [],
+      selectionBox: null,
+      isSelecting: false
+    }))
   }
 
   // Integração com YJS (opcional - para colaboração em tempo real)
   useEffect(() => {
     // Aqui você pode integrar com YJS se desejar manter a funcionalidade colaborativa
     // Por enquanto, vamos focar na funcionalidade local
-  }, [yc])
+  }, [])
+
+  // Mover cards selecionados com teclado
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      console.log('Key pressed:', e.key, 'selectedCardIds length:', state.selectedCardIds.length)
+
+      if (state.selectedCardIds.length === 0) {
+        console.log('No cards selected, ignoring key press')
+        return
+      }
+
+      const step = e.shiftKey ? 20 : 5 // Shift = movimento maior
+      console.log('Moving with step:', step, 'key:', e.key)
+
+      switch (e.key) {
+        case 'ArrowUp':
+          e.preventDefault()
+          console.log('Moving up')
+          moveSelectedCards(0, -step)
+          break
+        case 'ArrowDown':
+          e.preventDefault()
+          console.log('Moving down')
+          moveSelectedCards(0, step)
+          break
+        case 'ArrowLeft':
+          e.preventDefault()
+          console.log('Moving left')
+          moveSelectedCards(-step, 0)
+          break
+        case 'ArrowRight':
+          e.preventDefault()
+          console.log('Moving right')
+          moveSelectedCards(step, 0)
+          break
+        case 'Escape':
+          console.log('Clearing selection')
+          clearSelection()
+          break
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [state.selectedCardIds, moveSelectedCards, clearSelection])
 
   return (
     <div className="relative h-[calc(100dvh-48px)] w-full overflow-hidden border bg-black">
@@ -90,14 +195,14 @@ export default function Canvas({ yc }: Props) {
         className="absolute inset-0 cursor-default z-10 border size-[1000vw]"
         onDoubleClick={handleDoubleClick}
         onClick={handleCanvasClick}
-        onPointerDown={startPan}
-        onPointerMove={movePan}
-        onPointerUp={stopPan}
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
         onWheel={handleWheel}
         style={{
           transform: `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`,
           transformOrigin: '0 0',
-          cursor: isPanning.current ? 'grabbing' : 'default'
+          cursor: state.isSelecting ? 'crosshair' : 'default'
         }}
       >
         {/* Cards */}
@@ -110,7 +215,10 @@ export default function Canvas({ yc }: Props) {
             onDelete={deleteCard}
             onConnect={isConnecting ? finishConnection : startConnection}
             isConnecting={isConnecting}
-            connectionStartId={connectionStartId}
+            connectionStartId={connectionStartId || undefined}
+            onSelect={selectCard}
+            isSelected={card.isSelected || false}
+            selectedCardIds={state.selectedCardIds}
           />
         ))}
 
@@ -132,6 +240,23 @@ export default function Canvas({ yc }: Props) {
           )
         })}
 
+        {/* Caixa de seleção */}
+        {state.selectionBox && (
+          <div
+            className="absolute border border-blue-500 pointer-events-none"
+            style={{
+              left: Math.min(state.selectionBox.startX, state.selectionBox.endX),
+              top: Math.min(state.selectionBox.startY, state.selectionBox.endY),
+              width: Math.abs(state.selectionBox.endX - state.selectionBox.startX),
+              height: Math.abs(state.selectionBox.endY - state.selectionBox.startY),
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              transform: `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`,
+              transformOrigin: '0 0',
+              zIndex: 30
+            }}
+          />
+        )}
+
         {/* Indicador de conexão ativa */}
         {isConnecting && connectionStartId && (
           <div className="fixed inset-0 pointer-events-none z-40">
@@ -151,7 +276,7 @@ export default function Canvas({ yc }: Props) {
         canvasName={state.name}
         onCanvasNameChange={updateCanvasName}
         currentCanvasData={getCanvasData()}
-        setState={setState}
+        onLoadCanvas={loadCanvasData}
       />
 
       {/* Botão de adicionar card */}

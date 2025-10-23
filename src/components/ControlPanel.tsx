@@ -11,7 +11,7 @@ interface ControlPanelProps {
   canvasName: string
   onCanvasNameChange: (name: string) => void
   currentCanvasData: CanvasData
-  setState: (state: CanvasData) => void
+  onLoadCanvas: (data: CanvasData) => void
 }
 
 export default function ControlPanel({
@@ -22,7 +22,7 @@ export default function ControlPanel({
   canvasName,
   onCanvasNameChange,
   currentCanvasData,
-  setState
+  onLoadCanvas
 }: ControlPanelProps) {
   const [showSaveDialog, setShowSaveDialog] = useState(false)
   const [showLoadDialog, setShowLoadDialog] = useState(false)
@@ -47,7 +47,7 @@ export default function ControlPanel({
 
     if (loaded) {
       setShowLoadDialog(false)
-      setState(loaded)
+      onLoadCanvas(loaded)
     }
   }
 

@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState } from 'react'
 import type { Card as CardType } from '@/types/canvas'
 import { Settings, X } from 'lucide-react'
 
@@ -10,6 +10,9 @@ interface CardProps {
   onConnect: (cardId: string, isStart: boolean) => void
   isConnecting: boolean
   connectionStartId?: string
+  onSelect: (cardId: string, addToSelection: boolean) => void
+  isSelected: boolean
+  selectedCardIds: string[]
 }
 
 const defaultColors = [
@@ -25,9 +28,12 @@ export default function Card({
   onDelete,
   onConnect,
   isConnecting,
-  connectionStartId
+  connectionStartId,
+  onSelect,
+  isSelected,
+  selectedCardIds
 }: CardProps) {
-  const [isEditing, setIsEditing] = useState(false)
+  // const [isEditing, setIsEditing] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
@@ -35,9 +41,18 @@ export default function Card({
   const cardRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
 
+  // Debug: verificar se isSelected está chegando
+  console.log(`Card ${card.id} isSelected:`, isSelected, 'selectedCardIds:', selectedCardIds)
+
   const handlePointerDown = (e: React.PointerEvent) => {
     // Não iniciar drag durante fluxo de conexão
     if (isConnecting) return
+
+    // Se há múltiplos cards selecionados, não permitir drag individual
+    if (selectedCardIds.length > 1 && selectedCardIds.includes(card.id)) {
+      return
+    }
+
     if (e.target === cardRef.current) {
       setIsDragging(true)
       setDragOffset({
@@ -88,7 +103,7 @@ export default function Card({
   return (
     <div
       ref={cardRef}
-      className={`absolute select-none shadow-lg  ${isConnectionTarget ? 'ring-2 ring-blue-500 ring-opacity-50' : ''
+      className={`absolute select-none shadow-lg ${isConnectionTarget ? 'ring-2 ring-blue-500 ring-opacity-50' : ''} ${isSelected ? 'ring-2 ring-blue-500 ring-opacity-75' : ''
         }`}
       style={{
         left: card.x,
@@ -96,7 +111,7 @@ export default function Card({
         width: card.width,
         height: card.height,
         backgroundColor: card.backgroundColor,
-        border: `2px solid ${card.borderColor}`,
+        border: `2px solid ${isSelected ? '#3B82F6' : card.borderColor}`,
         borderRadius: card.borderRadius,
         transform: `scale(${isDragging ? 1.05 : 1})`,
         zIndex: isDragging ? 1000 : 1
@@ -104,7 +119,9 @@ export default function Card({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onClick={() => {
+      onClick={(e) => {
+        e.stopPropagation()
+        onSelect(card.id, e.shiftKey || e.ctrlKey || e.metaKey)
         // Se estamos em fluxo de conexão e este card é diferente do inicial, finaliza conexão
         if (isConnecting && connectionStartId !== card.id) {
           onConnect(card.id, false)
@@ -146,7 +163,7 @@ export default function Card({
           suppressContentEditableWarning
           className="outline-none min-h-[60px]"
           style={{
-            color: card.color,
+            color: '#000000',
             fontSize: card.fontSize,
             lineHeight: 1.4
           }}
@@ -175,8 +192,8 @@ export default function Card({
                 {defaultColors.map(color => (
                   <button
                     key={color}
-                    onClick={() => handleColorChange('color', color)}
-                    className={`w-6 h-6 rounded border-2 ${card.color === color ? 'border-gray-800' : 'border-gray-300'
+                    onClick={() => handleColorChange('borderColor', color)}
+                    className={`w-6 h-6 rounded border-2 ${card.borderColor === color ? 'border-gray-800' : 'border-gray-300'
                       }`}
                     style={{ backgroundColor: color }}
                   />

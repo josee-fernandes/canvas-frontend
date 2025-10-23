@@ -19,7 +19,7 @@ export class CanvasStorage {
       if (data) {
         const parsed = JSON.parse(data) as CanvasData
         // Validar se a versão é compatível
-        if (parsed.version === '1.0') {
+        if (parsed && parsed.cards && parsed.connections && parsed.name) {
           return parsed
         }
       }

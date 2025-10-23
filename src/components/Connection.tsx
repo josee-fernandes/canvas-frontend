@@ -123,11 +123,6 @@ export default function Connection({ connection, fromCard, toCard, onDelete }: C
   // Criar path com linhas manhattan e curvas arredondadas
   const { path: pathData, arrowAngle } = createManhattanPath(fromPoint, toPoint)
 
-  // Debug: verificar se as curvas estão sendo geradas
-  console.log('Connection path:', pathData)
-  console.log('From point:', fromPoint)
-  console.log('To point:', toPoint)
-
   const lineStyle = {
     stroke: connection.color,
     strokeWidth: connection.thickness,
